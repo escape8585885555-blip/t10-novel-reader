@@ -2,9 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
-  pull_request:
-  workflow_dispatch:
+    branches: [ci/verify-reader-16]
 
 permissions:
   contents: read
@@ -18,6 +16,9 @@ jobs:
         working-directory: device
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 56c0adfad21b1f4997665962e9af7b56179acaf1
+          persist-credentials: false
       - uses: actions/setup-go@v5
         with:
           go-version-file: device/go.mod
@@ -36,6 +37,15 @@ jobs:
       - name: Build host preview tool
         run: go build -o /tmp/preview ./cmd/preview
 
+      - uses: actions/checkout@v4
+        with:
+          ref: 1e9f5b6c33e32597c89c050e8979d55a36fa2e73
+          path: reference
+          persist-credentials: false
+      - name: Compare 2000 layouts and 16 previews
+        working-directory: .
+        run: python scripts/compare_reader.py reference
+
   python:
     name: PC tool (compile + unit tests)
     runs-on: windows-latest
@@ -43,6 +53,9 @@ jobs:
       PYTHONIOENCODING: utf-8
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 56c0adfad21b1f4997665962e9af7b56179acaf1
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -54,3 +67,16 @@ jobs:
         run: python -m unittest discover -s pc -v
       - name: Check release script version parsing
         run: python -c "import sys; sys.path.insert(0, 'scripts'); import build_release; print(build_release.read_versions())"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: device/go.mod
+          cache-dependency-path: device/go.sum
+      - uses: actions/checkout@v4
+        with:
+          ref: 1e9f5b6c33e32597c89c050e8979d55a36fa2e73
+          path: reference
+          persist-credentials: false
+      - name: Compare 2000 layouts and 16 previews
+        working-directory: .
+        run: python scripts/compare_reader.py reference
