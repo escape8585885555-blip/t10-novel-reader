@@ -2,9 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
-  pull_request:
-  workflow_dispatch:
+    branches: [ci/verify-reader-16]
 
 permissions:
   contents: read
@@ -18,6 +16,9 @@ jobs:
         working-directory: device
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: cb95ecd6f237fdc69b815dd03e8e24fff71fcf63
+          persist-credentials: false
       - uses: actions/setup-go@v5
         with:
           go-version-file: device/go.mod
@@ -36,6 +37,19 @@ jobs:
       - name: Build host preview tool
         run: go build -o /tmp/preview ./cmd/preview
 
+      - uses: actions/checkout@v4
+        with:
+          ref: 1e9f5b6c33e32597c89c050e8979d55a36fa2e73
+          path: reference
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: checks
+          persist-credentials: false
+      - name: Compare layouts and previews with the pre-optimization reader
+        working-directory: .
+        run: bash checks/review/compare.sh reference
+
   python:
     name: PC tool (compile + unit tests)
     runs-on: windows-latest
@@ -43,6 +57,9 @@ jobs:
       PYTHONIOENCODING: utf-8
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: cb95ecd6f237fdc69b815dd03e8e24fff71fcf63
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
